@@ -100,9 +100,8 @@ const isActiveReservation = (status) => {
 };
 
 // DATE HANDLING
-// The server renders an empty date.
-// The browser reads the real date after hydration.
-// No setState or useEffect is needed for the date.
+// Empty server snapshot prevents prerender time mismatch.
+// No state update or effect is needed for the date.
 
 const subscribeToDate = () => () => {};
 
@@ -125,20 +124,16 @@ export default function Dashboard() {
     getServerToday
   );
 
-  const currentYear = today ? today.slice(-4) : "";
-
   const [profile, setProfile] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [active] = useState("Dashboard");
   const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState("");
 
-  // BUSINESS OVERVIEW
   const [businessOverview, setBusinessOverview] = useState({
     sales: 0,
     purchases: 0,
@@ -146,14 +141,17 @@ export default function Dashboard() {
     reserved: 0,
   });
 
-  // LIVE DATABASE DATA
   const [stockRows, setStockRows] = useState([]);
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [activeReservationCount, setActiveReservationCount] = useState(0);
 
   // LOAD DASHBOARD DATA
   const loadDashboard = useCallback(async (companyId) => {
-    if (!companyId) return;
+    if (!companyId) {
+      setDashboardError("Your account is not linked to a company.");
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setDashboardError("");
@@ -411,7 +409,6 @@ export default function Dashboard() {
   // DASHBOARD
   return (
     <main className="app-shell">
-      {/* MOBILE BACKDROP */}
       {mobileOpen && (
         <button
           className="mobile-backdrop"
@@ -422,7 +419,6 @@ export default function Dashboard() {
 
       {/* SIDEBAR */}
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-        {/* BRAND */}
         <div className="brand">
           <div className="brand-symbol">T</div>
 
@@ -442,7 +438,6 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* COMPANY */}
         <div className="workspace">
           <div className="workspace-icon">
             <Warehouse size={20} />
@@ -458,13 +453,12 @@ export default function Dashboard() {
 
         <div className="nav-heading">WORKSPACE</div>
 
-        {/* NAVIGATION */}
         <nav className="navigation">
           {navigation.map(({ label, icon: Icon }) => (
             <button
               key={label}
               className={`nav-item ${
-                active === label ? "nav-active" : ""
+                label === "Dashboard" ? "nav-active" : ""
               }`}
               onClick={() => selectPage(label)}
             >
@@ -480,7 +474,6 @@ export default function Dashboard() {
           ))}
         </nav>
 
-        {/* SETTINGS */}
         <div className="nav-heading settings-heading">
           PREFERENCES
         </div>
@@ -501,7 +494,6 @@ export default function Dashboard() {
             </div>
 
             <strong>Inventory system</strong>
-
             <p>Your workspace is ready to manage stock.</p>
 
             <span className="online-indicator">
@@ -510,7 +502,6 @@ export default function Dashboard() {
             </span>
           </div>
 
-          {/* USER PROFILE */}
           <div className="profile">
             <div className="avatar">
               {profile?.full_name?.charAt(0)?.toUpperCase() || "U"}
@@ -535,7 +526,6 @@ export default function Dashboard() {
 
       {/* MAIN AREA */}
       <section className="main-area">
-        {/* TOPBAR */}
         <header className="topbar">
           <div className="topbar-left">
             <button
@@ -591,7 +581,6 @@ export default function Dashboard() {
 
         {/* CONTENT */}
         <div className="content">
-          {/* PAGE HEADING */}
           <div className="page-heading">
             <div>
               <div className="eyebrow">
@@ -606,7 +595,7 @@ export default function Dashboard() {
             <div className="heading-actions">
               <button className="secondary-button">
                 <CalendarDays size={16} />
-                {today}
+                {today || "Loading date..."}
               </button>
 
               <button
@@ -692,7 +681,7 @@ export default function Dashboard() {
             </button>
           </div>
 
-          {/* CLICKABLE BUSINESS CARDS */}
+          {/* FOUR CLICKABLE BUSINESS CARDS */}
           <div className="stats-grid">
             <StatCard
               title="Total sales"
@@ -738,7 +727,6 @@ export default function Dashboard() {
 
           {/* MIDDLE GRID */}
           <div className="middle-grid">
-            {/* STOCK OVERVIEW */}
             <section className="panel stock-panel">
               <div className="panel-heading">
                 <div>
@@ -805,7 +793,6 @@ export default function Dashboard() {
 
                         <div className="stock-product">
                           <strong>{item.product_name}</strong>
-
                           <span>
                             {item.product_code || "No product code"}
                           </span>
@@ -949,7 +936,6 @@ export default function Dashboard() {
                     .map((item) => (
                       <tr key={`${item.type}-${item.id}`}>
                         <td className="reference-cell">{item.id}</td>
-
                         <td>{item.name}</td>
 
                         <td>
@@ -961,7 +947,6 @@ export default function Dashboard() {
                             ) : (
                               <ArrowUpRight size={14} />
                             )}
-
                             {item.type}
                           </span>
                         </td>
@@ -1006,7 +991,7 @@ export default function Dashboard() {
           {/* FOOTER */}
           <footer className="footer">
             <span>
-              © {currentYear} TERRACON Inventory Management
+              © {today ? today.slice(-4) : ""} TERRACON Inventory Management
             </span>
 
             <span>
@@ -1057,7 +1042,6 @@ function StatCard({
       </div>
 
       <span className="stat-title">{title}</span>
-
       <strong className="stat-value">{value}</strong>
 
       <div className="stat-bottom">
