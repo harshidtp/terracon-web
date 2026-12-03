@@ -1,6 +1,13 @@
+
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
 import { useRouter } from "next/navigation";
 import { supabase } from "@/app/lib/supabase";
 
@@ -53,6 +60,7 @@ const pageDescriptions = {
   Settings: "Manage your company settings.",
 };
 
+// FORMATTERS
 const money = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -91,21 +99,46 @@ const isActiveReservation = (status) => {
   ].includes(value);
 };
 
+// DATE HANDLING
+// The server renders an empty date.
+// The browser reads the real date after hydration.
+// No setState or useEffect is needed for the date.
+
+const subscribeToDate = () => () => {};
+
+const getToday = () =>
+  new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+const getServerToday = () => "";
+
+// DASHBOARD
 export default function Dashboard() {
   const router = useRouter();
+
+  const today = useSyncExternalStore(
+    subscribeToDate,
+    getToday,
+    getServerToday
+  );
+
+  const currentYear = today ? today.slice(-4) : "";
 
   const [profile, setProfile] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [active, setActive] = useState("Dashboard");
+  const [active] = useState("Dashboard");
   const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState("");
 
-  // FOUR BUSINESS OVERVIEW VALUES
+  // BUSINESS OVERVIEW
   const [businessOverview, setBusinessOverview] = useState({
     sales: 0,
     purchases: 0,
@@ -117,12 +150,6 @@ export default function Dashboard() {
   const [stockRows, setStockRows] = useState([]);
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [activeReservationCount, setActiveReservationCount] = useState(0);
-
-  const today = new Date().toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
 
   // LOAD DASHBOARD DATA
   const loadDashboard = useCallback(async (companyId) => {
@@ -206,14 +233,14 @@ export default function Dashboard() {
         0
       );
 
-      // RESERVED STOCK QUANTITY
+      // RESERVED STOCK
       const reservedTotal = stock.reduce(
         (sum, item) =>
           sum + Number(item.blocked_stock || 0),
         0
       );
 
-      // ACTIVE RESERVATION COUNT
+      // ACTIVE RESERVATIONS
       const activeReservations = reservations.filter((item) =>
         isActiveReservation(item.status)
       );
@@ -344,7 +371,7 @@ export default function Dashboard() {
     router.refresh();
   }
 
-  // ROUTING FOR ALL DASHBOARD ITEMS
+  // ROUTING
   function selectPage(label) {
     setMobileOpen(false);
 
@@ -431,7 +458,7 @@ export default function Dashboard() {
 
         <div className="nav-heading">WORKSPACE</div>
 
-        {/* SIDEBAR NAVIGATION */}
+        {/* NAVIGATION */}
         <nav className="navigation">
           {navigation.map(({ label, icon: Icon }) => (
             <button
@@ -459,9 +486,7 @@ export default function Dashboard() {
         </div>
 
         <button
-          className={`nav-item ${
-            active === "Settings" ? "nav-active" : ""
-          }`}
+          className="nav-item"
           onClick={() => selectPage("Settings")}
         >
           <Settings size={19} />
@@ -667,7 +692,7 @@ export default function Dashboard() {
             </button>
           </div>
 
-          {/* FOUR CLICKABLE BUSINESS CARDS */}
+          {/* CLICKABLE BUSINESS CARDS */}
           <div className="stats-grid">
             <StatCard
               title="Total sales"
@@ -769,7 +794,6 @@ export default function Dashboard() {
                             event.key === " "
                           ) {
                             event.preventDefault();
-
                             router.push(`/products/${item.product_id}`);
                           }
                         }}
@@ -982,7 +1006,7 @@ export default function Dashboard() {
           {/* FOOTER */}
           <footer className="footer">
             <span>
-              © {new Date().getFullYear()} TERRACON Inventory Management
+              © {currentYear} TERRACON Inventory Management
             </span>
 
             <span>
