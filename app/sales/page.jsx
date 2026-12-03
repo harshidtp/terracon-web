@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -183,7 +184,7 @@ export default function SalesPage() {
 
   const [customerName, setCustomerName] = useState("");
   const [customerInvoiceNumber, setCustomerInvoiceNumber] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState(today());
+const [invoiceDate, setInvoiceDate] = useState("");
   const [notes, setNotes] = useState("");
   const [gstRate, setGstRate] = useState("18");
   const [invoiceLines, setInvoiceLines] = useState([
@@ -194,7 +195,7 @@ export default function SalesPage() {
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");
-  const [paymentDate, setPaymentDate] = useState(today());
+ const [paymentDate, setPaymentDate] = useState("");
 
   const role = profile?.role;
 
@@ -211,10 +212,11 @@ export default function SalesPage() {
     "sales",
   ].includes(role);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  // LOAD DATA
+  // Important: Do not synchronously set loading/error here.
+  // This function is also called by the initial useEffect.
 
+  const loadData = useCallback(async () => {
     try {
       const { data: authData, error: authError } =
         await supabase.auth.getUser();
@@ -283,6 +285,8 @@ export default function SalesPage() {
       setProducts(productResult.data || []);
       setCustomers(customerResult.data || []);
       setPayments(paymentResult.data || []);
+
+      setError("");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -293,6 +297,14 @@ export default function SalesPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // MANUAL REFRESH
+
+  function refreshData() {
+    setLoading(true);
+    setError("");
+    loadData();
+  }
 
   const paymentTotal = (invoiceId) =>
     payments
@@ -325,10 +337,7 @@ export default function SalesPage() {
     return {
       totalSales,
       totalReceived,
-      outstanding: Math.max(
-        totalSales - totalReceived,
-        0
-      ),
+      outstanding: Math.max(totalSales - totalReceived, 0),
       invoiceCount: invoices.length,
     };
   }, [invoices, payments]);
@@ -433,6 +442,8 @@ export default function SalesPage() {
     setShowCreate(true);
   }
 
+  // CREATE / UPDATE INVOICE
+
   async function createInvoice(event) {
     event.preventDefault();
 
@@ -534,6 +545,8 @@ export default function SalesPage() {
     }
   }
 
+  // EDIT INVOICE
+
   async function openEdit(invoice) {
     setError("");
     setSuccess("");
@@ -587,6 +600,8 @@ export default function SalesPage() {
     }
   }
 
+  // DELETE INVOICE
+
   async function deleteInvoice(invoice) {
     if (paymentTotal(invoice.id) > 0.001) {
       setError(
@@ -631,6 +646,8 @@ export default function SalesPage() {
     }
   }
 
+  // VIEW INVOICE
+
   async function openInvoice(invoice) {
     setSelectedInvoice(invoice);
     setInvoiceItems([]);
@@ -663,6 +680,8 @@ export default function SalesPage() {
       setSelectedPayments(paymentResult.data || []);
     }
   }
+
+  // RECORD PAYMENT
 
   function openPayment(invoice) {
     setPaymentInvoice(invoice);
@@ -743,6 +762,8 @@ export default function SalesPage() {
       setSaving(false);
     }
   }
+
+  // EXPORT CSV
 
   function exportCSV() {
     const headers = [
@@ -1004,7 +1025,7 @@ export default function SalesPage() {
             >
               <button
                 style={styles.secondary}
-                onClick={loadData}
+                onClick={refreshData}
                 disabled={loading}
               >
                 <RefreshCw size={15} />
@@ -1220,8 +1241,6 @@ export default function SalesPage() {
                             {status}
                           </span>
                         </td>
-
-                        {/* ACTION BUTTONS */}
 
                         <td style={styles.td}>
                           <div

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -63,7 +63,7 @@ function quantityText(value, unit) {
   return `${number > 0 ? "+" : ""}${number.toLocaleString("en-IN")} ${unit || ""}`.trim();
 }
 
-export default function ProductHistoryPage() {
+function ProductHistoryContent() {
   const router = useRouter();
   const params = useParams();
   const productId = params.id;
@@ -591,7 +591,27 @@ export default function ProductHistoryPage() {
     </main>
   );
 }
-
+export default function ProductHistoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen flex items-center justify-center bg-[#f4f7f5]">
+          <div className="text-center">
+            <Loader2
+              size={34}
+              className="mx-auto mb-3 animate-spin text-green-700"
+            />
+            <p className="text-sm text-slate-500">
+              Loading product history...
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <ProductHistoryContent />
+    </Suspense>
+  );
+}
 function ProductInfo({ label, value }) {
   return (
     <div>

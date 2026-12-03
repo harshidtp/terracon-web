@@ -61,14 +61,14 @@ export default function PurchasesPage() {
 
   const [supplierName, setSupplierName] = useState("");
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState(today());
+const [invoiceDate, setInvoiceDate] = useState("");
   const [notes, setNotes] = useState("");
   const [invoiceItems, setInvoiceItems] = useState([emptyItem()]);
 
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");
-  const [paymentDate, setPaymentDate] = useState(today());
+const [paymentDate, setPaymentDate] = useState("");
 
   const canCreate = [
     "owner",
@@ -83,8 +83,7 @@ export default function PurchasesPage() {
   // --------------------------------------------------
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
+    
 
     try {
       const {
